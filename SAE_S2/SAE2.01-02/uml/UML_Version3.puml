@@ -1,0 +1,422 @@
+@startuml UML_Version3
+
+skinparam classAttributeIconSize 0
+skinparam nodesep 40
+skinparam ranksep 55
+skinparam titleBorderRoundCorner 15
+skinparam titleBorderThickness 1
+skinparam titleBorderColor Black
+skinparam titleBackgroundColor Gray
+skinparam defaultFontSize 12
+left to right direction
+
+title UML SAE 2.01 et 2.02\nComparaison d itineraires de transport\nVersion 3
+
+package "fr.ulille.but.sae_s2_2026" <<external>> {
+  interface Lieu
+  interface Connexion
+  interface Chemin
+  enum ModaliteTransport
+  class MultiGrapheOrienteValue
+  class AlgorithmeKPCC
+}
+
+package "javafx" <<external>> {
+  class Application
+  class VBox
+  class Parent
+  class Stage
+}
+
+package "fr.ulille.exception" {
+
+  class DonneeInvalideException extends Exception {
+    + DonneeInvalideException(msg : String)
+    + DonneeInvalideException()
+  }
+
+  class VilleInexistanteException extends Exception {
+    + VilleInexistanteException(msg : String)
+    + VilleInexistanteException()
+  }
+}
+
+package "fr.ulille.modele" {
+
+  enum TypeCout {
+    CO2
+    TEMPS
+    PRIX
+  }
+
+  class Ville implements Lieu {
+    - name : String
+    + Ville(name : String)
+  }
+
+  class Arete implements Connexion {
+    - depart : Lieu
+    - arrivee : Lieu
+    - modalite : ModaliteTransport
+    - duree : int
+    - co2 : double
+    - price : int
+    + Arete(depart, arrivee, modalite, duree, co2, price)
+    + Arete(depart : Lieu, arrivee : Lieu)
+  }
+
+  class Correspondance {
+    - ville : Lieu
+    - modaliteArrivee : ModaliteTransport
+    - modaliteDepart : ModaliteTransport
+    - duree : int
+    - co2 : double
+    - prix : int
+    + Correspondance(ville, modArrivee, modDepart, duree, co2, prix)
+    + getCout(type : TypeCout) : double
+  }
+
+  class Plateforme {
+    - lieux : ArrayList<Lieu>
+    - connexions : ArrayList<Connexion>
+    - correspondances : ArrayList<Correspondance>
+    + Plateforme()
+    + ajouterLieu(l : Lieu) : void
+    + ajouterConnexion(c : Connexion) : void
+    + ajouterCorrespondance(c : Correspondance) : void
+    + construireGraphe(critere : TypeCout) : MultiGrapheOrienteValue
+    + construireGraphe(pTemps : double, pCo2 : double, pPrix : double) : MultiGrapheOrienteValue
+    + trouverVille(nom : String) : Ville
+    + getPoids(c : Connexion, critere : TypeCout) : double
+    + getPoids(c : Correspondance, critere : TypeCout) : double
+  }
+
+  class Voyage implements Serializable {
+    - aretes : ArrayList<Arete>
+    + Voyage()
+    + Voyage(aretes : ArrayList<Arete>)
+    + Voyage(chemin : Chemin)
+    + ajouterArete(a : Arete) : void
+    + coutTotal(type : TypeCout) : double
+    + {static} filtrerParBorne(chemins : List<Chemin>, critere : TypeCout, borne : double) : ArrayList<Voyage>
+  }
+
+  class Voyageur {
+    - nom : String
+    - poidsTemps : double
+    - poidsCo2 : double
+    - poidsPrix : double
+    + Voyageur(nom : String, poidsTemps : double, poidsCo2 : double, poidsPrix : double)
+  }
+
+  class VilleMap {
+    - name : String
+    - lat : double
+    - lon : double
+    + VilleMap(name : String, lat : double, lon : double)
+  }
+
+  class MoteurRecherche {
+    - {static} CHEMIN_RESEAU : String
+    - {static} CHEMIN_CORRESPONDANCES : String
+    - plateforme : Plateforme
+    + MoteurRecherche()
+    + rechercher(depart, arrivee, poids x3, bornes x6) : List<Voyage>
+    + rechercher(voyageur, depart, arrivee, bornes x6) : List<Voyage>
+  }
+}
+
+package "fr.ulille.util" {
+
+  class CSVReader {
+    + {static} read(path : String) : String[]
+  }
+
+  class DataParser {
+    + {static} parserDonnees(data : String[]) : Plateforme
+    + {static} estValide(champs : String[], lineNumber : int) : void
+    + {static} filtrerParModalite(plateforme : Plateforme, modalite : ModaliteTransport) : Plateforme
+    + {static} parserCorrespondances(data : String[]) : ArrayList<Correspondance>
+    + {static} estValideCorrespondance(champs : String[]) : boolean
+    + {static} afficherVoyageFiltre(voyage : Voyage) : void
+  }
+
+  class AlgorithmeKPCCEnhanced {
+    + {static} kpccEnhanced(plateforme, graphe, depart, arrivee, cmp, k, bornes x6) : List<Voyage>
+  }
+
+  class Normalisation <<final>> {
+    + {static} sansAccent(s : String) : String
+  }
+
+  class TrajetStorage <<final>> {
+    + {static} sauvegarder(path : Path, voyages : List<Voyage>) : void
+    + {static} charger(path : Path) : List<Voyage>
+  }
+
+  class VilleMapParser {
+    - cities : Map<String, VilleMap>
+    + VilleMapParser(filePath : String)
+    + getCity(name : String) : VilleMap
+    + getAll() : Collection<VilleMap>
+  }
+}
+
+package "fr.ulille.comparators" {
+  class ComparateurVoyage implements Comparator {
+    - poidsTemps : double
+    - poidsCo2 : double
+    - poidsPrix : double
+    + ComparateurVoyage(poidsTemps : double, poidsCo2 : double, poidsPrix : double)
+    + compare(v1 : Voyage, v2 : Voyage) : int
+  }
+}
+
+package "fr.ulille.controller" {
+  class MapController {
+    - {static} PALETTE : Color[]
+    - mapView : MapView
+    - villes : Map<String, Coordinate>
+    - trajetLines : Map<Voyage, List<CoordinateLine>>
+    - trajetMarkers : Map<Voyage, List<Marker>>
+    - trajetPoints : Map<Voyage, List<Coordinate>>
+    + MapController(mapView, villes)
+    + clearTrajet() : void
+    + afficherTrajet(voyage : Voyage) : void
+    + ajouterTrajet(voyage : Voyage) : void
+    + retirerTrajet(voyage : Voyage) : void
+    + estAffiche(voyage : Voyage) : boolean
+  }
+}
+
+package "fr.ulille.view" {
+
+  abstract class PanelView extends VBox {
+    + PanelView(n : int)
+    + {abstract} getRoot() : Parent
+    + refreshFilter() : void
+  }
+
+  class MainView {
+    - moteur : MoteurRecherche
+    - mapController : MapController
+    - mapView : MapView
+    - root : StackPane
+    - currentPanel : PanelView
+    - favoris : List<TrajetData>
+    - historique : List<TrajetData>
+    - selectedVoyages : List<Voyage>
+    - modesActifs : List<ModaliteTransport>
+    + MainView()
+    + getRoot() : Parent
+    + switchPanel(p : PanelView) : void
+    + showPreferences() : void
+    + showResultats(voyages : List<Voyage>) : void
+    + showResultats() : void
+    + showHistorique() : void
+    + rechercher(depart, arrivee, poids x3, bornes x6) : void
+    + afficherVoyage(voyage : Voyage) : void
+    + ajouterFavori(data : TrajetData) : void
+    + retirerFavori(data : TrajetData) : void
+    + ajouterHistorique(data : TrajetData) : void
+    + estFavori(voyage : Voyage) : boolean
+    + {static} utiliseUniquementModesActifs(v, modes) : boolean
+  }
+
+  class PreferencesPanelView extends PanelView {
+    - mainView : MainView
+    + PreferencesPanelView(mainView : MainView)
+    + getRoot() : Parent
+  }
+
+  class ResultatsPanelView extends PanelView {
+    - mainView : MainView
+    - voyages : List<Voyage>
+    - allTrajets : List<TrajetData>
+    + ResultatsPanelView(mainView, voyages, departVille, arriveeVille)
+    + getRoot() : Parent
+    + refreshFilter() : void
+    + restoreMapSelection() : void
+  }
+
+  class DetailPanelView extends PanelView {
+    - mainView : MainView
+    - voyage : Voyage
+    - trajetData : TrajetData
+    + DetailPanelView(mainView, voyage, trajetData)
+    + getRoot() : Parent
+  }
+
+  class HistoriquePanelView extends PanelView {
+    - mainView : MainView
+    - historique : List<TrajetData>
+    - favoris : List<TrajetData>
+    + HistoriquePanelView(mainView, historique, favoris)
+    + getRoot() : Parent
+    + refreshFilter() : void
+  }
+
+  class TrajetData {
+    - mainMode : Image
+    - prix : String
+    - triangle : Image
+    - co2 : String
+    - duree : String
+    - villes : String[]
+    - modes : Image[]
+    - eco : boolean
+    - voyage : Voyage
+    - favori : boolean
+    - valide : boolean
+    + TrajetData(mainMode, prix, triangle, co2, duree, villes, modes, eco, voyage)
+  }
+
+  class TrajetDataFactory {
+    - imgTrain : Image
+    - imgPlane : Image
+    - imgBus : Image
+    + TrajetDataFactory()
+    + build(voyage : Voyage, minCo2Val : double) : TrajetData
+  }
+}
+
+package "fr.ulille.view.components" {
+  class ContrastRangeFilter extends VBox {
+    - currentMinValue : double
+    - currentMaxValue : double
+    - typeCout : TypeCout
+    + ContrastRangeFilter(titles x2, min, max, initMin, initMax, unit, filtersBox, typeCout)
+  }
+}
+
+package "fr.ulille" {
+  class App {
+    + {static} main(args : String[]) : void
+    + {static} afficherVoyages(voyages : ArrayList<Voyage>, critere : TypeCout) : void
+  }
+
+  class AppJFX extends Application {
+    + start(stage : Stage) : void
+    + {static} main(args : String[]) : void
+  }
+
+  class LauncherJFX {
+    + {static} main(args : String[]) : void
+  }
+}
+
+interface Comparator<Voyage> <<java.util>>
+interface Serializable <<java.io>>
+
+' === Associations modele ===
+' (labels places cote SOURCE pour eviter qu ils s empilent sur la cible)
+Arete "depart 1" --> Lieu
+Arete "arrivee 1" --> Lieu
+Arete "modalite 1" --> ModaliteTransport
+Correspondance "ville 1" --> Lieu
+Correspondance "modaliteArrivee 1" --> ModaliteTransport
+Correspondance "modaliteDepart 1" --> ModaliteTransport
+ComparateurVoyage ..> TypeCout
+MoteurRecherche "plateforme 1" *--> Plateforme
+
+' === Aggregations ===
+Plateforme "lieux 0..*" o--> Lieu
+Plateforme "connexions 0..*" o--> Connexion
+Plateforme "correspondances 0..*" o--> Correspondance
+
+' === Composition ===
+Voyage "aretes 0..*" *--> Arete
+
+' === MVC : MainView au centre ===
+MainView "currentPanel 1" *--> PanelView
+MainView "preferencesPanel 1" *--> PreferencesPanelView
+MainView "resultatsPanel 0..1" o--> ResultatsPanelView
+MainView "moteur 1" *--> MoteurRecherche
+MainView "mapController 1" *--> MapController
+MainView "trajetFactory 1" *--> TrajetDataFactory
+MainView "favoris 0..*" o--> TrajetData
+MainView "historique 0..*" o--> TrajetData
+MainView "selectedVoyages 0..*" o--> Voyage
+MainView "modesActifs 0..*" o--> ModaliteTransport
+
+' === Panels -> MainView (lien retour) ===
+PreferencesPanelView "mainView 1" --> MainView
+ResultatsPanelView "mainView 1" --> MainView
+DetailPanelView "mainView 1" --> MainView
+HistoriquePanelView "mainView 1" --> MainView
+
+' === Panels -> contenu ===
+ResultatsPanelView "voyages 0..*" o--> Voyage
+ResultatsPanelView "allTrajets 0..*" o--> TrajetData
+DetailPanelView "voyage 1" --> Voyage
+DetailPanelView "trajetData 1" --> TrajetData
+HistoriquePanelView "histo 0..*" o--> TrajetData
+HistoriquePanelView "fav 0..*" o--> TrajetData
+
+' === TrajetData -> Voyage ===
+TrajetData "voyage 1" --> Voyage
+TrajetDataFactory ..> TrajetData
+TrajetDataFactory ..> Voyage
+
+' === ContrastRangeFilter -> TypeCout ===
+ContrastRangeFilter "typeCout 1" --> TypeCout
+PreferencesPanelView ..> ContrastRangeFilter
+
+' === MapController -> Voyage ===
+MapController "trajetLines 0..*" o--> Voyage
+MapController ..> Arete
+MapController ..> Ville
+
+' === Utilitaires ===
+DataParser ..> Plateforme
+DataParser ..> Ville
+DataParser ..> Arete
+DataParser ..> Correspondance
+DataParser ..> ModaliteTransport
+DataParser ..> DonneeInvalideException
+DataParser ..> Voyage
+CSVReader ..> java.io.BufferedReader
+CSVReader ..> java.io.FileReader
+Plateforme ..> MultiGrapheOrienteValue
+Plateforme ..> VilleInexistanteException
+Voyage ..> Chemin
+ComparateurVoyage ..> Voyage
+AlgorithmeKPCCEnhanced ..> Plateforme
+AlgorithmeKPCCEnhanced ..> MultiGrapheOrienteValue
+AlgorithmeKPCCEnhanced ..> Voyage
+AlgorithmeKPCCEnhanced ..> ComparateurVoyage
+AlgorithmeKPCCEnhanced ..> AlgorithmeKPCC
+TrajetStorage ..> Voyage
+TrajetStorage ..> Serializable
+VilleMapParser ..> VilleMap
+
+' === MoteurRecherche ===
+MoteurRecherche ..> CSVReader
+MoteurRecherche ..> DataParser
+MoteurRecherche ..> AlgorithmeKPCCEnhanced
+MoteurRecherche ..> ComparateurVoyage
+MoteurRecherche ..> Voyageur
+MoteurRecherche ..> VilleInexistanteException
+MoteurRecherche ..> DonneeInvalideException
+
+' === Points d entree ===
+LauncherJFX ..> AppJFX
+AppJFX ..> MainView
+MainView ..> TrajetStorage
+MainView ..> VilleMapParser
+MainView ..> ComparateurVoyage
+MainView ..> ModaliteTransport
+
+' === App console ===
+App ..> CSVReader
+App ..> DataParser
+App ..> Plateforme
+App ..> Voyage
+App ..> Voyageur
+App ..> ComparateurVoyage
+App ..> TypeCout
+App ..> AlgorithmeKPCC
+App ..> VilleInexistanteException
+App ..> DonneeInvalideException
+
+@enduml

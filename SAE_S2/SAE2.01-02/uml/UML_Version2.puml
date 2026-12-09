@@ -1,0 +1,188 @@
+@startuml UML_Version2
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam nodesep 60
+skinparam ranksep 60
+skinparam titleBorderRoundCorner 15
+skinparam titleBorderThickness 1
+skinparam titleBorderColor Black
+skinparam titleBackgroundColor Gray
+
+title UML SAE 2.01 et 2.02\nComparaison d itineraires de transport\nVersion 2
+
+package "fr.ulille.but.sae_s2_2026" <<external>> {
+  interface Lieu
+  interface Connexion
+  interface Chemin
+  enum ModaliteTransport
+  class MultiGrapheOrienteValue
+  class AlgorithmeKPCC
+}
+
+package "fr.ulille.exception" {
+
+  class DonneeInvalideException extends Exception {
+    + DonneeInvalideException(msg : String)
+    + DonneeInvalideException()
+  }
+
+  class VilleInexistanteException extends Exception {
+    + VilleInexistanteException(msg : String)
+    + VilleInexistanteException()
+  }
+}
+
+package "fr.ulille.modele" {
+
+  enum TypeCout {
+    CO2
+    TEMPS
+    PRIX
+  }
+
+  class Ville implements Lieu {
+    - name : String
+    + Ville(name : String)
+    + toString() : String
+    + equals(obj : Object) : boolean
+    + hashCode() : int
+  }
+
+  class Arete implements Connexion {
+    - depart : Lieu
+    - arrivee : Lieu
+    - modalite : ModaliteTransport
+    - duree : int
+    - co2 : double
+    - price : int
+    + Arete(depart : Lieu, arrivee : Lieu, modalite : ModaliteTransport, duree : int, co2 : double, price : int)
+    + Arete(depart : Lieu, arrivee : Lieu)
+    + toString() : String
+  }
+
+  class Correspondance {
+    - ville : Lieu
+    - modaliteArrivee : ModaliteTransport
+    - modaliteDepart : ModaliteTransport
+    - duree : int
+    - co2 : double
+    - prix : int
+    + Correspondance(ville : Lieu, modaliteArrivee : ModaliteTransport, modaliteDepart : ModaliteTransport, duree : int, co2 : double, prix : int)
+    + getCout(type : TypeCout) : double
+    + toString() : String
+    + equals(obj : Object) : boolean
+  }
+
+  class Plateforme {
+    - lieux : ArrayList<Lieu>
+    - connexions : ArrayList<Connexion>
+    - correspondances : ArrayList<Correspondance>
+    + Plateforme()
+    + ajouterLieu(l : Lieu) : void
+    + ajouterConnexion(c : Connexion) : void
+    + ajouterCorrespondance(c : Correspondance) : void
+    + construireGraphe(critere : TypeCout) : MultiGrapheOrienteValue
+    + trouverVille(nom : String) : Ville
+    + getPoids(c : Connexion, critere : TypeCout) : double
+    + getPoids(c : Correspondance, critere : TypeCout) : double
+    + toString() : String
+  }
+
+  class Voyage {
+    - aretes : ArrayList<Arete>
+    + Voyage()
+    + Voyage(aretes : ArrayList<Arete>)
+    + Voyage(chemin : Chemin)
+    + ajouterArete(a : Arete) : void
+    + coutTotal(type : TypeCout) : double
+    + {static} filtrerParBorne(chemins : List<Chemin>, critere : TypeCout, borne : double) : ArrayList<Voyage>
+    + toString() : String
+  }
+
+  class Voyageur {
+    - nom : String
+    - critereOptimise : TypeCout
+    + Voyageur(nom : String, critereOptimise : TypeCout)
+    + toString() : String
+    + equals(obj : Object) : boolean
+  }
+}
+
+package "fr.ulille.util" {
+
+  class CSVReader {
+    + {static} read(path : String) : String[]
+  }
+
+  class DataParser {
+    + {static} parserDonnees(data : String[]) : Plateforme
+    + {static} estValide(champs : String[], lineNumber : int) : void
+    + {static} filtrerParModalite(plateforme : Plateforme, modalite : ModaliteTransport) : Plateforme
+    + {static} parserCorrespondances(data : String[]) : ArrayList<Correspondance>
+    + {static} estValideCorrespondance(champs : String[]) : boolean
+    + {static} afficherVoyageFiltre(voyage : Voyage) : void
+  }
+}
+
+package "fr.ulille.comparators" {
+  class ComparateurVoyage implements Comparator {
+    - critere : TypeCout
+    + ComparateurVoyage(critere : TypeCout)
+    + compare(v1 : Voyage, v2 : Voyage) : int
+  }
+}
+
+package "fr.ulille" {
+  class App {
+    + {static} main(args : String[]) : void
+    + {static} afficherVoyages(voyages : ArrayList<Voyage>, critere : TypeCout) : void
+  }
+}
+
+interface Comparator<Voyage> <<java.util>>
+
+' === Associations ===
+Arete --> "depart 1" Lieu
+Arete --> "arrivee 1" Lieu
+Arete --> "modalite 1" ModaliteTransport
+Voyageur --> "critereOptimise 1" TypeCout
+ComparateurVoyage --> "critere 1" TypeCout
+Correspondance --> "ville 1" Lieu
+Correspondance --> "modaliteArrivee 1" ModaliteTransport
+Correspondance --> "modaliteDepart 1" ModaliteTransport
+
+' === Aggregations ===
+Plateforme o--> "lieux 0..*" Lieu
+Plateforme o--> "connexions 0..*" Connexion
+Plateforme o--> "correspondances 0..*" Correspondance
+
+' === Composition ===
+Voyage *--> "aretes 0..*" Arete
+
+' === Dependencies ===
+DataParser ..> Plateforme
+DataParser ..> Ville
+DataParser ..> Arete
+DataParser ..> Correspondance
+DataParser ..> ModaliteTransport
+DataParser ..> DonneeInvalideException
+DataParser ..> Voyage
+CSVReader ..> java.io.BufferedReader
+CSVReader ..> java.io.FileReader
+Plateforme ..> MultiGrapheOrienteValue
+Plateforme ..> VilleInexistanteException
+Voyage ..> Chemin
+ComparateurVoyage ..> Voyage
+App ..> CSVReader
+App ..> DataParser
+App ..> Plateforme
+App ..> Voyage
+App ..> Voyageur
+App ..> ComparateurVoyage
+App ..> TypeCout
+App ..> AlgorithmeKPCC
+App ..> VilleInexistanteException
+App ..> DonneeInvalideException
+
+@enduml

@@ -1,0 +1,42 @@
+%                             --------------------------------------------------------------------------------------------------------------------
+%   Quelques lignes de ce fichier on été écrites à été écrit à l'aide de l'IA, cependant le projet compile à 100% sans ce fichier (Voir README) et il sert uniquement au visuel du pdf
+%                         ----------------------------------------------------------------------------------------------------------------------------
+
+% Pour faire une nouvelle page a chaque titre de taille 1 (#)
+
+\usepackage{etoolbox}
+\pretocmd{\section}{\clearpage}{}{}
+
+% Pour changer la taille des titres
+
+\usepackage{titlesec}
+
+\titleformat{\section}
+{\Huge\bfseries}
+{\thesection}{1em}{}
+
+\titleformat{\subsection}
+{\LARGE\bfseries}
+{\thesubsection}{1em}{}
+
+\titleformat{\subsubsection}
+{\Large\bfseries}
+{\thesubsubsection}{1em}{}
+
+\titleformat{\paragraph}
+{\large\bfseries}
+{\theparagraph}{1em}{}
+
+
+
+% Changer la taille des textes de la page de garde 
+\usepackage{titling}
+
+\pretitle{\begin{center}\Huge\bfseries}
+\posttitle{\par\end{center}\vskip 2em}
+
+% Centrer la page de garde verticalement 
+\pretitle{\begin{center}\vspace*{5cm}\Huge\bfseries}
+
+% Pour que le Content se mette à la page 2
+\apptocmd{\maketitle}{\thispagestyle{empty}\clearpage}{}{}

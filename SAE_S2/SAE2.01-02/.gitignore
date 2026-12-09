@@ -1,0 +1,16 @@
+.idea/
+*.iml
+.vscode/
+
+lib/
+*.jar
+!local-repo/**/*.jar
+!uml/plantuml.jar
+!F2*.jar
+*.class
+build/
+
+target/*
+
+.env
+F2-1.0.jar

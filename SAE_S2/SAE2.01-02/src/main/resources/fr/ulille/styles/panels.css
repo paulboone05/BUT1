@@ -1,0 +1,62 @@
+.combo-box {
+    -fx-background-color: white;
+    -fx-background-radius: 6;
+    -fx-border-color: #4a90e2;
+    -fx-border-radius: 6;
+    -fx-border-width: 1.5;
+    -fx-padding: 0;
+    -fx-font-size: 13px;
+}
+.combo-box .list-cell {
+    -fx-padding: 4 8 4 8;
+    -fx-text-fill: #333;
+}
+.combo-box .arrow-button {
+    -fx-background-color: transparent;
+}
+.combo-box .arrow {
+    -fx-background-color: #555;
+}
+.combo-box-popup .list-view {
+    -fx-background-color: white;
+    -fx-border-color: #ccc;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}
+.list-cell:disabled {
+    -fx-opacity: 0.4;
+    -fx-text-fill: #999;
+}
+.scroll-pane {
+    -fx-padding: 0;
+}
+.scroll-pane > .viewport {
+    -fx-background-color: transparent;
+}
+.scroll-bar:vertical {
+    -fx-background-color: transparent;
+    -fx-pref-width: 10;
+    -fx-padding: 0 1 0 0;
+}
+.scroll-bar:vertical .track {
+    -fx-background-color: transparent;
+    -fx-background-radius: 0;
+    -fx-border-color: transparent;
+}
+.scroll-bar:vertical .thumb {
+    -fx-background-color: #bbb;
+    -fx-background-radius: 4;
+    -fx-background-insets: 0 1 0 1;
+    -fx-effect: null;
+}
+.scroll-bar:vertical .increment-button,
+.scroll-bar:vertical .decrement-button {
+    -fx-pref-height: 0;
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+}
+.scroll-bar:vertical .increment-arrow,
+.scroll-bar:vertical .decrement-arrow {
+    -fx-shape: "";
+    -fx-padding: 0;
+}
